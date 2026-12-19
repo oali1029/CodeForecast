@@ -1,0 +1,97 @@
+# Architecture
+
+This document describes the intended design of CodeForecast and its current
+implementation status. It will be updated as the project develops; nothing
+described here should be read as already built unless marked "Implemented."
+
+## Problem
+
+Given a software change (a commit or pull request), estimate how likely it
+is to introduce a defect, explain why, and recommend which automated
+regression tests to run first given a limited testing time budget.
+
+## Pipeline
+
+The system is organized as a sequence of stages. Each stage consumes the
+output of the previous one and can be developed and tested independently.
+
+1. **Repository data collection** — read commit history and metadata from a
+   Git repository.
+2. **Feature extraction** — derive change-level metrics from each commit
+   (e.g. churn, files changed, file history).
+3. **Defect labeling** — determine, for historical commits, whether a change
+   is considered defect-introducing, using a documented methodology.
+4. **Model training** — fit and compare interpretable baseline models on
+   the labeled dataset.
+5. **Risk prediction** — score new/unseen commits for defect probability
+   and model confidence.
+6. **Explanation** — surface which features drove a given prediction.
+7. **Impact analysis** — identify which parts of the codebase a change
+   affects.
+8. **Test mapping** — associate changed components with relevant automated
+   tests.
+9. **Test prioritization** — rank the mapped tests by expected defect-detection
+   value.
+10. **Testing budget selection** — given a limited time budget, select the
+    subset of prioritized tests expected to provide the most value.
+11. **CI integration** — run risk analysis automatically on pull requests.
+
+Stages 1–6 (defect risk prediction) are the current focus. Stages 7–11
+(test prioritization) are future work and will not be started until the
+defect risk model is working correctly.
+
+## Planned module layout
+
+```
+src/codeforecast/
+    collection/      # stage 1 — repository/commit data collection
+    features/        # stage 2 — change feature extraction
+    labeling/         # stage 3 — defect labeling methodology
+    models/           # stage 4-5 — training and inference
+    explain/          # stage 6 — prediction explanation
+    testmapping/      # stage 7-8 — change-to-test mapping
+    prioritize/       # stage 9-10 — risk-based test prioritization and budget
+    api/              # FastAPI service exposing predictions
+```
+
+Modules are added as their corresponding stage is implemented, not in
+advance.
+
+## Technology choices
+
+- **Python** as the implementation language throughout.
+- **pandas / NumPy** for data manipulation.
+- **scikit-learn** for baseline models (logistic regression, random forest,
+  gradient boosting); additional libraries (e.g. XGBoost) are added only if
+  they demonstrate a clear benefit over the baselines.
+- **FastAPI** to expose risk prediction as a service, once prediction works
+  end to end offline.
+- **pytest** for testing.
+- **Docker** for reproducible environments, introduced once there is a
+  service worth containerizing.
+
+Infrastructure (databases, experiment tracking, CI) is added only when a
+concrete need for it appears in the project, not preemptively.
+
+## Data and labeling
+
+Only public, open-source repositories and datasets are used. Defect labels
+are not assumed from commit-adjacency to a bug fix; the labeling
+methodology is documented separately once implemented, including its
+known limitations.
+
+## Status
+
+| Stage | Status |
+|---|---|
+| Repository data collection | Planned |
+| Feature extraction | Planned |
+| Defect labeling | Planned |
+| Model training | Planned |
+| Risk prediction | Planned |
+| Explanation | Planned |
+| Impact analysis | Planned |
+| Test mapping | Planned |
+| Test prioritization | Planned |
+| Testing budget selection | Planned |
+| CI integration | Planned |
