@@ -89,6 +89,12 @@ here rather than discovered in the results section later:
 - **GitHub API rate limits bound pipeline runs.** Results are cached
   locally after collection so the full pipeline does not need to be re-run
   against the API repeatedly.
+- **A merge commit SHA from the GitHub API can be unreachable locally.**
+  Observed in practice on `scrapy`: `mergeCommit.oid` sometimes points to a
+  commit missing from a full local clone (consistent with a history
+  rewrite on the remote after the PR merged). These fix commits are
+  skipped rather than causing a failure, which is further attrition beyond
+  what the issue-to-PR resolution step already accounts for.
 
 ## Data sources
 

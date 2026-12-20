@@ -6,7 +6,10 @@ in the fix commit's parent revision. Lines the fix commit only adds have
 no prior line to blame and contribute no candidates - a fix that is purely
 additive resolves to zero bug-introducing commits, which is correct, not
 a failure. Merge commits and root commits are skipped rather than guessed
-at, since blame attribution is ambiguous for both.
+at, since blame attribution is ambiguous for both. A merge commit SHA
+resolved via the GitHub API can also be unreachable in a local clone (for
+example after a history rewrite on the remote); that is skipped too
+rather than raised, since it is a data-availability issue, not a bug.
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from git import Repo
+from git.exc import BadName
 
 _HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@")
 _BLAME_SHA = re.compile(r"^([0-9a-f]{40}) ")
@@ -41,7 +45,12 @@ def find_bug_introducing_commits_for_many(
 
 
 def _find_bug_introducing_commits(repo: Repo, fix_commit_sha: str) -> BlameResult:
-    commit = repo.commit(fix_commit_sha)
+    try:
+        commit = repo.commit(fix_commit_sha)
+    except (ValueError, BadName):
+        return BlameResult(
+            fix_commit_sha, (), skipped_reason="commit not found in local repository"
+        )
 
     if len(commit.parents) != 1:
         return BlameResult(fix_commit_sha, (), skipped_reason="not a single-parent commit")

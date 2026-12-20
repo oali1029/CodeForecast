@@ -81,6 +81,16 @@ def test_root_commit_is_skipped(tmp_path: Path) -> None:
     assert result.bug_introducing_shas == ()
 
 
+def test_unresolvable_sha_is_skipped(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path)
+    _commit_file(repo, tmp_path, "a.py", "line1\n", "initial commit")
+
+    result = find_bug_introducing_commits(tmp_path, "f" * 40)
+
+    assert result.skipped_reason is not None
+    assert result.bug_introducing_shas == ()
+
+
 def test_fix_spanning_two_files_resolves_both_introducing_commits(tmp_path: Path) -> None:
     repo = _init_repo(tmp_path)
     x_sha = _commit_file(repo, tmp_path, "x.py", "x1\nx2\n", "add x.py")
