@@ -84,9 +84,9 @@ known limitations.
 
 | Stage | Status |
 |---|---|
-| Repository data collection | Planned |
-| Feature extraction | Planned |
-| Defect labeling | Planned |
+| Repository data collection | Implemented |
+| Feature extraction | Implemented (per-commit features only; history-aware features still planned) |
+| Defect labeling | Methodology documented ([labeling-methodology.md](labeling-methodology.md)); implementation pending |
 | Model training | Planned |
 | Risk prediction | Planned |
 | Explanation | Planned |
