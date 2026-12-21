@@ -86,8 +86,8 @@ known limitations.
 |---|---|
 | Repository data collection | Implemented |
 | Feature extraction | Implemented (per-commit features only; history-aware features still planned) |
-| Defect labeling | Methodology documented ([labeling-methodology.md](labeling-methodology.md)); implementation pending |
-| Model training | Planned |
+| Defect labeling | Implemented and validated against real data ([labeling-methodology.md](labeling-methodology.md)) |
+| Model training | Implemented — 3 baselines compared ([evaluation.md](evaluation.md)) |
 | Risk prediction | Planned |
 | Explanation | Planned |
 | Impact analysis | Planned |

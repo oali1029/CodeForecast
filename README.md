@@ -22,7 +22,7 @@ This project is under active, incremental development. Current state:
 | Repository data collection | Implemented |
 | Feature extraction | Implemented (per-commit features; history-aware features planned) |
 | Defect labeling | Implemented and validated against real data |
-| Model training | Not started |
+| Model training | Implemented — 3 baselines compared, no clear winner yet |
 | Risk prediction | Not started |
 | Explanation | Not started |
 | Test mapping & prioritization | Not started |
@@ -50,8 +50,27 @@ A full run over all 11,792 commits in that repository's history produced:
   10,938 clean (0)**, a positive rate of about 4.1%
 
 This confirms, on real data, the severe class imbalance the methodology
-doc anticipated. No model has been trained on this dataset yet; that is
-the next stage of the project.
+doc anticipated.
+
+## Baseline model results
+
+Three baseline models (logistic regression, random forest, gradient
+boosting) were trained on this dataset with a chronological train/test
+split and compared on the same metrics. Full results, methodology, and
+interpretation are in [`docs/evaluation.md`](docs/evaluation.md); in
+short:
+
+| Model | Precision | Recall | F1 | ROC-AUC | PR-AUC |
+|---|---|---|---|---|---|
+| Logistic regression | 0.114 | 0.746 | 0.198 | 0.675 | 0.175 |
+| Random forest | 0.194 | 0.116 | 0.145 | 0.727 | 0.158 |
+| Gradient boosting | 0.127 | 0.696 | 0.214 | 0.705 | 0.195 |
+
+There is no clean winner. Random forest ranks best by ROC-AUC but its
+default-threshold recall is too low to be useful in practice; gradient
+boosting is the most balanced performer at the default threshold.
+Classification threshold has not been tuned yet - that is an open next
+step, not something assumed away.
 
 ## Setup
 
