@@ -5,7 +5,9 @@ from codeforecast.models.train import (
     FEATURE_COLUMNS,
     chronological_train_test_split,
     evaluate_model,
+    train_gradient_boosting_baseline,
     train_logistic_regression_baseline,
+    train_random_forest_baseline,
 )
 
 
@@ -42,8 +44,8 @@ def test_chronological_split_respects_order_and_ratio() -> None:
     assert list(test["authored_datetime"]) == [6, 7]
 
 
-def test_logistic_regression_baseline_fits_a_trivially_separable_case() -> None:
-    train_frame = pd.DataFrame(
+def _trivially_separable_frame() -> pd.DataFrame:
+    return pd.DataFrame(
         {
             "lines_added": [0, 0, 100, 100],
             "lines_deleted": [0, 0, 0, 0],
@@ -55,7 +57,29 @@ def test_logistic_regression_baseline_fits_a_trivially_separable_case() -> None:
         }
     )
 
+
+def test_logistic_regression_baseline_fits_a_trivially_separable_case() -> None:
+    train_frame = _trivially_separable_frame()
+
     model = train_logistic_regression_baseline(train_frame)
+    predictions = model.predict(train_frame[FEATURE_COLUMNS])
+
+    assert list(predictions) == [0, 0, 1, 1]
+
+
+def test_random_forest_baseline_fits_a_trivially_separable_case() -> None:
+    train_frame = _trivially_separable_frame()
+
+    model = train_random_forest_baseline(train_frame)
+    predictions = model.predict(train_frame[FEATURE_COLUMNS])
+
+    assert list(predictions) == [0, 0, 1, 1]
+
+
+def test_gradient_boosting_baseline_fits_a_trivially_separable_case() -> None:
+    train_frame = _trivially_separable_frame()
+
+    model = train_gradient_boosting_baseline(train_frame)
     predictions = model.predict(train_frame[FEATURE_COLUMNS])
 
     assert list(predictions) == [0, 0, 1, 1]

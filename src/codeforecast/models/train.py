@@ -1,12 +1,15 @@
-"""Trains and evaluates the logistic regression defect-risk baseline.
+"""Trains and evaluates defect-risk baseline models.
 
 The train/test split is chronological, not random: a commit's defect risk
 must be predictable from commits that came before it, not from commits
 that happen to come later in the same dataset. Class imbalance (the
-defective class is a small minority, per docs/labeling-methodology.md)
-is addressed with class_weight="balanced" rather than ignored, and
-evaluation reports precision, recall, F1, ROC-AUC, PR-AUC, and the
-confusion matrix - accuracy alone would be misleading on this imbalance.
+defective class is a small minority, per docs/labeling-methodology.md) is
+addressed for every model, but not identically: LogisticRegression and
+RandomForestClassifier accept class_weight="balanced" directly;
+GradientBoostingClassifier does not expose class_weight at all, so it is
+balanced via an explicit sample_weight at fit time instead. Evaluation
+reports precision, recall, F1, ROC-AUC, PR-AUC, and the confusion matrix -
+accuracy alone would be misleading on this imbalance.
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import pandas as pd
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     average_precision_score,
@@ -25,6 +29,7 @@ from sklearn.metrics import (
 )
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
+from sklearn.utils.class_weight import compute_sample_weight
 
 FEATURE_COLUMNS = [
     "lines_added",
@@ -68,6 +73,19 @@ def train_logistic_regression_baseline(train_frame: pd.DataFrame) -> Pipeline:
         ]
     )
     model.fit(train_frame[FEATURE_COLUMNS], train_frame["label"])
+    return model
+
+
+def train_random_forest_baseline(train_frame: pd.DataFrame) -> RandomForestClassifier:
+    model = RandomForestClassifier(class_weight="balanced", random_state=42)
+    model.fit(train_frame[FEATURE_COLUMNS], train_frame["label"])
+    return model
+
+
+def train_gradient_boosting_baseline(train_frame: pd.DataFrame) -> GradientBoostingClassifier:
+    model = GradientBoostingClassifier(random_state=42)
+    sample_weight = compute_sample_weight("balanced", train_frame["label"])
+    model.fit(train_frame[FEATURE_COLUMNS], train_frame["label"], sample_weight=sample_weight)
     return model
 
 

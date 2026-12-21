@@ -69,7 +69,40 @@ commits as risky does not meaningfully narrow anything down.
 feature set is deliberately small and per-commit only (lines
 added/deleted, churn, files changed, message length, test-file-touched).
 It has no history-aware signal (file age, prior defect frequency,
-contributor count) and no code-complexity signal. The next steps are to
-compare additional model families on the same split and metrics, and
-only then decide whether richer features or a different modeling
-approach are worth the added complexity.
+contributor count) and no code-complexity signal.
+
+## Model Comparison
+
+Random forest and gradient boosting were trained on the same
+chronological split and the same six features, with class imbalance
+handled the way each model actually supports it: `class_weight="balanced"`
+for logistic regression and random forest, and an explicit
+`sample_weight` from `compute_sample_weight("balanced", ...)` for gradient
+boosting, which has no `class_weight` parameter. See
+`scripts/compare_models.py` to reproduce.
+
+| Model | Precision | Recall | F1 | ROC-AUC | PR-AUC |
+|---|---|---|---|---|---|
+| Logistic regression | 0.114 | 0.746 | 0.198 | 0.675 | 0.175 |
+| Random forest | 0.194 | 0.116 | 0.145 | **0.727** | 0.158 |
+| Gradient boosting | 0.127 | 0.696 | **0.214** | 0.705 | **0.195** |
+
+**There is no clean winner, and the metrics disagree with each other.**
+Random forest has the best ROC-AUC - the best ranking ability across all
+thresholds - but at the default 0.5 cutoff its recall collapses to
+0.116: it would miss 88% of actual defect-introducing commits in
+practice. Its `class_weight="balanced"` clearly does not rebalance the
+decision threshold the way logistic regression's does for this model
+type. Gradient boosting is the most balanced performer at the default
+threshold - best F1, best PR-AUC, second-best ROC-AUC - making it the
+strongest candidate of the three as currently configured, though still
+far from precise enough to be useful on its own.
+
+This points at classification threshold as an unexplored variable:
+ROC-AUC and PR-AUC reflect ranking quality across every possible
+threshold, while precision/recall/F1 above reflect only the default 0.5
+cutoff. Random forest's strong ROC-AUC suggests it may separate the
+classes well at *some* threshold other than 0.5 - that has not been
+tuned here. The next steps are to decide whether threshold tuning or
+richer features (history-aware signals, code complexity) are worth the
+added complexity, rather than assuming either in advance.
