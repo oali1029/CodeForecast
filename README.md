@@ -23,7 +23,7 @@ This project is under active, incremental development. Current state:
 | Feature extraction | Implemented (per-commit and history-aware features) |
 | Defect labeling | Implemented and validated against real data |
 | Model training | Implemented — 3 baselines compared, no clear winner yet |
-| Risk prediction | Not started |
+| Risk prediction | Implemented — single-commit inference from a persisted model |
 | Explanation | Not started |
 | Test mapping & prioritization | Not started |
 | Testing budget selection | Not started |
@@ -74,6 +74,22 @@ project's best-ever F1 (gradient boosting, 0.244, per-commit features
 only) was not beaten after adding them. This is documented honestly as a
 mixed/negative result in `docs/evaluation.md` rather than reframed as a
 win.
+
+## Risk prediction
+
+A trained model (logistic regression, the best current result for the
+history-aware feature set) can be persisted and used to score a single,
+already-committed commit:
+
+```bash
+python scripts/train_production_model.py <repo_path> <owner> <repo_name>
+python scripts/predict_risk.py <repo_path> <owner> <repo_name> <commit_hash>
+```
+
+This is accurate but not low-latency: computing history-aware features
+correctly requires resolving the repository's defect labels (GitHub API
+calls plus blame-tracing), not just a local `git log`. See the known
+limitation noted in `docs/architecture.md`.
 
 ## Setup
 

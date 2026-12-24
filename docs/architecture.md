@@ -40,6 +40,14 @@ Stages 1–6 (defect risk prediction) are the current focus. Stages 7–11
 (test prioritization) are future work and will not be started until the
 defect risk model is working correctly.
 
+**A known limitation of stage 5 as implemented:** predicting risk for one
+commit requires resolving the repository's historical defect labels
+(GitHub API calls plus blame-tracing) to correctly compute history-aware
+features such as prior defect frequency, not just a local `git log`. This
+makes a single prediction accurate but slow - unsuitable for interactive
+or high-frequency use without a precomputed history store, which has not
+been built.
+
 ## Planned module layout
 
 ```
@@ -88,7 +96,7 @@ known limitations.
 | Feature extraction | Implemented (per-commit and history-aware features) |
 | Defect labeling | Implemented and validated against real data ([labeling-methodology.md](labeling-methodology.md)) |
 | Model training | Implemented — 3 baselines compared, threshold tuned, history-aware features evaluated ([evaluation.md](evaluation.md)) |
-| Risk prediction | Planned |
+| Risk prediction | Implemented — single-commit inference from a persisted model; not yet latency-optimized |
 | Explanation | Planned |
 | Impact analysis | Planned |
 | Test mapping | Planned |

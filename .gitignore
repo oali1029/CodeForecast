@@ -33,6 +33,9 @@ dist/
 # ML experiment tracking (MLflow, if adopted later)
 mlruns/
 
+# Trained model artifacts (regenerated via scripts/train_production_model.py)
+/models/
+
 # Editor/OS
 .vscode/
 .DS_Store
