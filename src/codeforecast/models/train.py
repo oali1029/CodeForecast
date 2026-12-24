@@ -89,11 +89,19 @@ def train_gradient_boosting_baseline(train_frame: pd.DataFrame) -> GradientBoost
     return model
 
 
-def evaluate_model(model: Pipeline, test_frame: pd.DataFrame) -> EvaluationResult:
+def evaluate_model(
+    model: Pipeline, test_frame: pd.DataFrame, threshold: float = 0.5
+) -> EvaluationResult:
+    """Evaluates a fitted model at a given probability threshold.
+
+    ROC-AUC and PR-AUC are threshold-independent ranking metrics and will
+    not change with `threshold`; only precision, recall, F1, and the
+    confusion matrix depend on it.
+    """
     x_test = test_frame[FEATURE_COLUMNS]
     y_test = test_frame["label"]
-    y_pred = model.predict(x_test)
     y_proba = model.predict_proba(x_test)[:, 1]
+    y_pred = (y_proba >= threshold).astype(int)
 
     matrix = confusion_matrix(y_test, y_pred, labels=[0, 1])
     return EvaluationResult(

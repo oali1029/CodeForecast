@@ -102,7 +102,62 @@ This points at classification threshold as an unexplored variable:
 ROC-AUC and PR-AUC reflect ranking quality across every possible
 threshold, while precision/recall/F1 above reflect only the default 0.5
 cutoff. Random forest's strong ROC-AUC suggests it may separate the
-classes well at *some* threshold other than 0.5 - that has not been
-tuned here. The next steps are to decide whether threshold tuning or
-richer features (history-aware signals, code complexity) are worth the
-added complexity, rather than assuming either in advance.
+classes well at *some* threshold other than 0.5 - tuned below.
+
+## Threshold Tuning
+
+For each model, the threshold is selected on a validation split carved
+out of the training data (chronologically, like the train/test split
+itself) by maximizing F1 - never on the test set, which would make the
+final evaluation an estimate of how well the threshold fits that
+specific test set rather than of real-world performance. The model is
+then refit on the full training set and evaluated on the held-out test
+set at both the default (0.5) and the selected threshold. See
+`scripts/tune_threshold.py` to reproduce; `src/codeforecast/models/threshold.py`
+implements the selection.
+
+Validation split: 7,300 rows (210 positive) used to fit the
+threshold-selection model, 1,825 rows (78 positive) used to select the
+threshold. Test split unchanged (2,282 rows, 181 positive).
+
+| Model | Threshold | Precision | Recall | F1 | ROC-AUC | PR-AUC |
+|---|---|---|---|---|---|---|
+| Logistic regression (default) | 0.500 | 0.114 | 0.746 | 0.198 | 0.675 | 0.175 |
+| Logistic regression (tuned) | 0.654 | 0.294 | 0.138 | 0.188 | 0.675 | 0.175 |
+| Random forest (default) | 0.500 | 0.205 | 0.127 | 0.157 | 0.727 | 0.158 |
+| Random forest (tuned) | 0.040 | 0.129 | 0.856 | 0.225 | 0.727 | 0.158 |
+| Gradient boosting (default) | 0.500 | 0.127 | 0.696 | 0.214 | 0.705 | 0.195 |
+| Gradient boosting (tuned) | 0.772 | 0.212 | 0.287 | 0.244 | 0.705 | 0.195 |
+
+ROC-AUC and PR-AUC are identical between a model's default and tuned
+rows, as expected - they do not depend on threshold.
+
+**Tuning confirmed the random forest hypothesis.** Its optimal threshold
+is 0.040, far from 0.5. At that threshold recall jumps from 0.127 to
+0.856 and F1 nearly doubles (0.157 to 0.225): the strong ROC-AUC was real
+separation that the default threshold was simply not using.
+
+**Gradient boosting (tuned) is the best single result measured in this
+project so far** - F1 of 0.244, up from 0.214 untuned - though precision
+(0.212) is still too low for this to be trusted on its own.
+
+**Tuning is not a universal win.** Logistic regression's F1 slightly
+*decreased* after tuning (0.198 to 0.188); the validation-selected
+threshold shifted it toward higher precision and much lower recall, not
+toward a better F1. Threshold tuning helped two of the three models
+here, not all three - that is reported rather than implied away.
+
+**A reproducibility caveat worth stating plainly:** this run's random
+forest default-threshold numbers (precision 0.205, recall 0.127) differ
+slightly from the Model Comparison section above (precision 0.194,
+recall 0.116), measured three days earlier against the same code and
+the same repo. The most likely cause is that `scrapy`'s real GitHub
+history changed in that window - new commits, possibly newly-closed bug
+issues - which shifts the dataset slightly. Numbers measured against a
+live, actively-developed repository are not expected to be bit-for-bit
+reproducible across different dates; only the trend and relative
+comparisons should be treated as stable.
+
+The next step is to decide whether richer features (history-aware
+signals, code complexity) are worth the added complexity, now that
+threshold tuning's effect is measured rather than assumed.

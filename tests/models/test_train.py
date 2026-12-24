@@ -12,12 +12,8 @@ from codeforecast.models.train import (
 
 
 class _StubModel:
-    def __init__(self, predictions: list[int], probabilities: list[float]) -> None:
-        self._predictions = np.array(predictions)
+    def __init__(self, probabilities: list[float]) -> None:
         self._probabilities = np.array(probabilities)
-
-    def predict(self, x):
-        return self._predictions
 
     def predict_proba(self, x):
         return np.column_stack([1 - self._probabilities, self._probabilities])
@@ -97,7 +93,7 @@ def test_evaluate_model_computes_expected_metrics() -> None:
             "label": [0, 0, 1, 1],
         }
     )
-    stub = _StubModel(predictions=[0, 1, 1, 1], probabilities=[0.1, 0.6, 0.9, 0.8])
+    stub = _StubModel(probabilities=[0.1, 0.6, 0.9, 0.8])
 
     result = evaluate_model(stub, test_frame)
 
@@ -107,3 +103,29 @@ def test_evaluate_model_computes_expected_metrics() -> None:
     assert result.roc_auc == 1.0
     assert result.pr_auc == 1.0
     assert result.confusion_matrix == ((1, 1), (0, 2))
+
+
+def test_evaluate_model_respects_custom_threshold() -> None:
+    test_frame = pd.DataFrame(
+        {
+            "lines_added": [0, 0, 0, 0],
+            "lines_deleted": [0, 0, 0, 0],
+            "churn": [0, 0, 0, 0],
+            "files_changed_count": [0, 0, 0, 0],
+            "message_length": [0, 0, 0, 0],
+            "modifies_test_file": [0, 0, 0, 0],
+            "label": [0, 0, 1, 1],
+        }
+    )
+    stub = _StubModel(probabilities=[0.1, 0.6, 0.9, 0.8])
+
+    # Raising the threshold above 0.6 should stop that example from being
+    # predicted positive, improving precision to perfect at this threshold.
+    result = evaluate_model(stub, test_frame, threshold=0.65)
+
+    assert result.precision == 1.0
+    assert result.recall == 1.0
+    assert result.confusion_matrix == ((2, 0), (0, 2))
+    # Threshold-independent ranking metrics must not move with the threshold.
+    assert result.roc_auc == 1.0
+    assert result.pr_auc == 1.0
