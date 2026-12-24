@@ -40,18 +40,16 @@ def test_chronological_split_respects_order_and_ratio() -> None:
     assert list(test["authored_datetime"]) == [6, 7]
 
 
+def _zero_feature_frame(n_rows: int) -> pd.DataFrame:
+    return pd.DataFrame({column: [0] * n_rows for column in FEATURE_COLUMNS})
+
+
 def _trivially_separable_frame() -> pd.DataFrame:
-    return pd.DataFrame(
-        {
-            "lines_added": [0, 0, 100, 100],
-            "lines_deleted": [0, 0, 0, 0],
-            "churn": [0, 0, 100, 100],
-            "files_changed_count": [1, 1, 1, 1],
-            "message_length": [10, 10, 10, 10],
-            "modifies_test_file": [0, 0, 0, 0],
-            "label": [0, 0, 1, 1],
-        }
-    )
+    frame = _zero_feature_frame(4)
+    frame["lines_added"] = [0, 0, 100, 100]
+    frame["churn"] = [0, 0, 100, 100]
+    frame["label"] = [0, 0, 1, 1]
+    return frame
 
 
 def test_logistic_regression_baseline_fits_a_trivially_separable_case() -> None:
@@ -82,17 +80,8 @@ def test_gradient_boosting_baseline_fits_a_trivially_separable_case() -> None:
 
 
 def test_evaluate_model_computes_expected_metrics() -> None:
-    test_frame = pd.DataFrame(
-        {
-            "lines_added": [0, 0, 0, 0],
-            "lines_deleted": [0, 0, 0, 0],
-            "churn": [0, 0, 0, 0],
-            "files_changed_count": [0, 0, 0, 0],
-            "message_length": [0, 0, 0, 0],
-            "modifies_test_file": [0, 0, 0, 0],
-            "label": [0, 0, 1, 1],
-        }
-    )
+    test_frame = _zero_feature_frame(4)
+    test_frame["label"] = [0, 0, 1, 1]
     stub = _StubModel(probabilities=[0.1, 0.6, 0.9, 0.8])
 
     result = evaluate_model(stub, test_frame)
@@ -106,17 +95,8 @@ def test_evaluate_model_computes_expected_metrics() -> None:
 
 
 def test_evaluate_model_respects_custom_threshold() -> None:
-    test_frame = pd.DataFrame(
-        {
-            "lines_added": [0, 0, 0, 0],
-            "lines_deleted": [0, 0, 0, 0],
-            "churn": [0, 0, 0, 0],
-            "files_changed_count": [0, 0, 0, 0],
-            "message_length": [0, 0, 0, 0],
-            "modifies_test_file": [0, 0, 0, 0],
-            "label": [0, 0, 1, 1],
-        }
-    )
+    test_frame = _zero_feature_frame(4)
+    test_frame["label"] = [0, 0, 1, 1]
     stub = _StubModel(probabilities=[0.1, 0.6, 0.9, 0.8])
 
     # Raising the threshold above 0.6 should stop that example from being

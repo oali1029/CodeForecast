@@ -158,6 +158,55 @@ live, actively-developed repository are not expected to be bit-for-bit
 reproducible across different dates; only the trend and relative
 comparisons should be treated as stable.
 
-The next step is to decide whether richer features (history-aware
-signals, code complexity) are worth the added complexity, now that
-threshold tuning's effect is measured rather than assumed.
+## Feature Expansion: History-Aware Features
+
+Four history-aware features were added on top of the original six:
+`max_file_age_days`, `max_prior_modifications`, `max_prior_contributors`,
+and `max_prior_defect_count`, each computed from only strictly earlier
+commits (no information from the future) and aggregated across a
+commit's changed files by taking the maximum - the riskiest touched file
+drives the score. See `src/codeforecast/features/history_features.py`.
+
+The same `scripts/tune_threshold.py` run was repeated same-day against a
+fresh clone, so these numbers are directly comparable to the Threshold
+Tuning section above without the reproducibility caveat raised there.
+
+| Model | Threshold | Precision | Recall | F1 | ROC-AUC | PR-AUC |
+|---|---|---|---|---|---|---|
+| Logistic regression (default) | 0.500 | 0.102 | 0.983 | 0.184 | 0.744 | 0.156 |
+| Logistic regression (tuned) | 0.866 | 0.133 | 0.829 | 0.230 | 0.744 | 0.156 |
+| Random forest (default) | 0.500 | 0.389 | 0.039 | 0.070 | 0.700 | 0.171 |
+| Random forest (tuned) | 0.250 | 0.177 | 0.276 | 0.216 | 0.700 | 0.171 |
+| Gradient boosting (default) | 0.500 | 0.117 | 0.580 | 0.195 | 0.672 | 0.129 |
+| Gradient boosting (tuned) | 0.500 | 0.117 | 0.580 | 0.194 | 0.672 | 0.129 |
+
+**These features did not clearly improve the baselines.** Logistic
+regression's ROC-AUC improved meaningfully (0.675 to 0.744), and its
+tuned F1 rose slightly (0.188 to 0.230). But random forest's ROC-AUC
+dropped (0.727 to 0.700) and its tuned F1 fell (0.225 to 0.216); gradient
+boosting's ROC-AUC also dropped (0.705 to 0.672) and its tuned F1 fell
+from the project's best-so-far result (0.244 to 0.194). Gradient
+boosting's validation-selected threshold came back at 0.500 this time -
+identical to the default - meaning tuning found no better operating
+point at all with the expanded feature set, unlike the previous run.
+
+**The project's best-ever F1 regressed slightly with this change**: the
+prior best (gradient boosting tuned, 0.244) is not beaten by any model
+here (best is logistic regression tuned, 0.230). This is reported as a
+negative result rather than reframed - adding more features is not a
+free improvement, and four extra signals added model complexity without
+a corresponding gain in the metric that matters most under severe class
+imbalance.
+
+A plausible explanation is overfitting risk from added dimensionality on
+an already-small positive class (469 positives total), rather than the
+features themselves being uninformative - `max_file_age_days` and
+`max_prior_defect_count` are standard, well-motivated JIT defect
+prediction signals in the literature. This has not been tested directly
+(e.g. via feature-ablation or regularization strength) and is noted as an
+open question rather than a conclusion.
+
+The next step is to decide whether to investigate further (feature
+ablation, regularization, code-complexity metrics) or move on to a
+different part of the pipeline now that three baseline iterations have
+been measured honestly.

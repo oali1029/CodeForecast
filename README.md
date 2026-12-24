@@ -20,7 +20,7 @@ This project is under active, incremental development. Current state:
 | Stage | Status |
 |---|---|
 | Repository data collection | Implemented |
-| Feature extraction | Implemented (per-commit features; history-aware features planned) |
+| Feature extraction | Implemented (per-commit and history-aware features) |
 | Defect labeling | Implemented and validated against real data |
 | Model training | Implemented — 3 baselines compared, no clear winner yet |
 | Risk prediction | Not started |
@@ -56,21 +56,24 @@ doc anticipated.
 
 Three baseline models (logistic regression, random forest, gradient
 boosting) were trained on this dataset with a chronological train/test
-split and compared on the same metrics. Full results, methodology, and
-interpretation are in [`docs/evaluation.md`](docs/evaluation.md); in
-short:
+split, a tuned classification threshold per model, and - in the most
+recent iteration - four added history-aware features (file age, prior
+modification count, prior contributor count, prior defect frequency).
+Full results, methodology, and interpretation are in
+[`docs/evaluation.md`](docs/evaluation.md); in short:
 
-| Model | Precision | Recall | F1 | ROC-AUC | PR-AUC |
+| Model (tuned threshold) | Precision | Recall | F1 | ROC-AUC | PR-AUC |
 |---|---|---|---|---|---|
-| Logistic regression | 0.114 | 0.746 | 0.198 | 0.675 | 0.175 |
-| Random forest | 0.194 | 0.116 | 0.145 | 0.727 | 0.158 |
-| Gradient boosting | 0.127 | 0.696 | 0.214 | 0.705 | 0.195 |
+| Logistic regression | 0.133 | 0.829 | 0.230 | 0.744 | 0.156 |
+| Random forest | 0.177 | 0.276 | 0.216 | 0.700 | 0.171 |
+| Gradient boosting | 0.117 | 0.580 | 0.194 | 0.672 | 0.129 |
 
-There is no clean winner. Random forest ranks best by ROC-AUC but its
-default-threshold recall is too low to be useful in practice; gradient
-boosting is the most balanced performer at the default threshold.
-Classification threshold has not been tuned yet - that is an open next
-step, not something assumed away.
+There is still no clean winner, and the added history-aware features did
+not clearly improve on the prior (per-commit-only) baselines - the
+project's best-ever F1 (gradient boosting, 0.244, per-commit features
+only) was not beaten after adding them. This is documented honestly as a
+mixed/negative result in `docs/evaluation.md` rather than reframed as a
+win.
 
 ## Setup
 

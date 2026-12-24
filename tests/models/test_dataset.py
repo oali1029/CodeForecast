@@ -59,6 +59,10 @@ def test_dataset_excludes_unlabeled_commits_and_orders_chronologically(
         "files_changed_count",
         "message_length",
         "modifies_test_file",
+        "max_file_age_days",
+        "max_prior_modifications",
+        "max_prior_contributors",
+        "max_prior_defect_count",
         "label",
     ]
     assert fix_sha not in set(frame["commit_hash"])

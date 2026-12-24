@@ -38,6 +38,10 @@ FEATURE_COLUMNS = [
     "files_changed_count",
     "message_length",
     "modifies_test_file",
+    "max_file_age_days",
+    "max_prior_modifications",
+    "max_prior_contributors",
+    "max_prior_defect_count",
 ]
 
 
