@@ -26,7 +26,7 @@ This project is under active, incremental development. Current state:
 | Risk prediction | Implemented — single-commit inference from a persisted model |
 | Explanation | Implemented — logistic regression only, via exact coefficient decomposition |
 | Test mapping | Implemented — naming-token overlap heuristic |
-| Test prioritization | Not started |
+| Test prioritization | Implemented — ranks mapped tests by relevance, kept separate from commit-level risk |
 | Testing budget selection | Not started |
 | CI integration | Not started |
 
@@ -114,8 +114,28 @@ map_changed_file_to_tests("scrapy/commands/fetch.py", test_files)
 
 Validated against the real `scrapy/scrapy` test suite. This is a naming
 heuristic, not semantic or coverage-based analysis, with documented weak
-spots (`__init__.py` files, alphabetic tie-breaking) - see
-`docs/architecture.md`.
+spots (`__init__.py` files, alphabetic tie-breaking, concatenated
+compound words like `statscollectors`) - see `docs/architecture.md`.
+
+## Test prioritization
+
+Given a commit's changed files, its mapped tests can be ranked by
+relevance - the sum of each test's mapping score across every changed
+file it matched:
+
+```python
+from codeforecast.prioritize import prioritize_tests
+
+prioritize_tests(changed_files, test_files)
+# -> [TestPriority(test_file=..., priority_score=4, risk_label="HIGH", ...), ...]
+```
+
+This is deliberately *not* multiplied by the commit's own defect-risk
+probability - that answers "how likely is this change defective" as one
+number for the whole commit, while this answers "which of its tests
+matters most," a different question. A test's `risk_label` is relative
+to the top-scoring test in that commit's own list, not a calibrated,
+cross-commit-comparable probability. See `docs/architecture.md`.
 
 ## Setup
 

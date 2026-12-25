@@ -67,10 +67,30 @@ package name, so they match weakly or not at all. Tied scores are broken
 alphabetically, which does not always surface the best match first (e.g.
 `scrapy/core/scheduler.py` ties with two unrelated `test_core_*` files
 and loses alphabetically to them, rather than ranking the correct
-`test_scheduler.py` first). Stage 7 (impact analysis via import/module
-dependency graphs, which would catch indirectly-affected code that
-naming alone cannot) remains unimplemented and would need to precede a
-more accurate version of this stage.
+`test_scheduler.py` first). Tokenizing only splits on path separators
+and underscores, not concatenated compound words: `scrapy/statscollectors.py`
+does not match `tests/test_stats.py` at all, because "statscollectors" is
+one token with no separator to split on. This was not "fixed" with
+compound-word splitting (e.g. camelCase-style heuristics), since that
+risks introducing new false positives for a heuristic that is already
+approximate - it is recorded as a known gap instead. Stage 7 (impact
+analysis via import/module dependency graphs, which would catch
+indirectly-affected code that naming alone cannot) remains unimplemented
+and would need to precede a more accurate version of this stage.
+
+**Stage 9 (test prioritization)** ranks a commit's mapped tests by
+relevance to the change - the sum of their stage-8 mapping scores across
+every changed file they matched - and is therefore subject to every
+stage-8 limitation above. It deliberately does not multiply this by the
+commit's own defect-risk probability from stage 5: that probability
+answers "how likely is this change defective" (one number for the whole
+commit), while prioritization answers "given I am testing this change at
+all, which of its tests matters most" - a different question that
+multiplying the two together would distort (every test in a low-risk
+commit would look artificially unimportant, and vice versa). A test's
+HIGH/MEDIUM/LOW label is relative to the top-scoring test in that
+specific commit's own list; it is not a calibrated probability and is not
+comparable across different commits' test lists.
 
 ## Planned module layout
 
@@ -124,6 +144,6 @@ known limitations.
 | Explanation | Implemented — logistic regression only, via exact coefficient decomposition |
 | Impact analysis | Planned |
 | Test mapping | Implemented — naming-token overlap heuristic, validated against real scrapy test layout |
-| Test prioritization | Planned |
+| Test prioritization | Implemented — ranks mapped tests by relevance, kept separate from commit-level risk |
 | Testing budget selection | Planned |
 | CI integration | Planned |
