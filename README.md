@@ -25,7 +25,8 @@ This project is under active, incremental development. Current state:
 | Model training | Implemented — 3 baselines compared, no clear winner yet |
 | Risk prediction | Implemented — single-commit inference from a persisted model |
 | Explanation | Implemented — logistic regression only, via exact coefficient decomposition |
-| Test mapping & prioritization | Not started |
+| Test mapping | Implemented — naming-token overlap heuristic |
+| Test prioritization | Not started |
 | Testing budget selection | Not started |
 | CI integration | Not started |
 
@@ -96,6 +97,25 @@ the prediction - each feature's exact contribution to the predicted
 log-odds, ranked by magnitude. This only works for logistic regression;
 random forest and gradient boosting predictions cannot currently be
 explained (see `docs/architecture.md`).
+
+## Test mapping
+
+Changed files can be mapped to candidate automated tests by comparing
+path/filename tokens (e.g. `scrapy/spidermiddlewares/depth.py` matches
+`tests/test_spidermiddleware_depth.py`), since real repositories name
+test files after the module they cover without a clean 1:1 path mirror:
+
+```python
+from codeforecast.testmapping import map_changed_file_to_tests
+
+map_changed_file_to_tests("scrapy/commands/fetch.py", test_files)
+# -> tests/test_command_fetch.py ranks above tests/test_commands.py
+```
+
+Validated against the real `scrapy/scrapy` test suite. This is a naming
+heuristic, not semantic or coverage-based analysis, with documented weak
+spots (`__init__.py` files, alphabetic tie-breaking) - see
+`docs/architecture.md`.
 
 ## Setup
 

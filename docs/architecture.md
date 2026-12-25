@@ -56,6 +56,22 @@ would require a different technique (e.g. SHAP or impurity-based feature
 importances), which has not been justified yet given logistic regression
 is the current production model.
 
+**A known limitation of stage 8 as implemented:** test mapping is a
+naming heuristic (shared path/filename tokens between a changed file and
+a test file), not semantic or coverage-based analysis - no import graph
+or coverage instrumentation is used. Validated against the real
+`scrapy/scrapy` test suite: it correctly surfaces the right test file as
+the top match for most changed files, but has two documented weak spots.
+`__init__.py` files carry almost no distinguishing tokens beyond their
+package name, so they match weakly or not at all. Tied scores are broken
+alphabetically, which does not always surface the best match first (e.g.
+`scrapy/core/scheduler.py` ties with two unrelated `test_core_*` files
+and loses alphabetically to them, rather than ranking the correct
+`test_scheduler.py` first). Stage 7 (impact analysis via import/module
+dependency graphs, which would catch indirectly-affected code that
+naming alone cannot) remains unimplemented and would need to precede a
+more accurate version of this stage.
+
 ## Planned module layout
 
 ```
@@ -107,7 +123,7 @@ known limitations.
 | Risk prediction | Implemented — single-commit inference from a persisted model; not yet latency-optimized |
 | Explanation | Implemented — logistic regression only, via exact coefficient decomposition |
 | Impact analysis | Planned |
-| Test mapping | Planned |
+| Test mapping | Implemented — naming-token overlap heuristic, validated against real scrapy test layout |
 | Test prioritization | Planned |
 | Testing budget selection | Planned |
 | CI integration | Planned |
