@@ -14,6 +14,7 @@ import sys
 
 from dotenv import load_dotenv
 
+from codeforecast.explain import explain_prediction
 from codeforecast.models import load_model_bundle, predict_commit_risk
 
 MODEL_DIRECTORY = "models"
@@ -39,9 +40,15 @@ def main() -> None:
     print(f"predicted probability: {prediction.probability:.3f}")
     print(f"threshold: {prediction.threshold:.3f}")
     print(f"high risk: {prediction.is_high_risk}")
-    print("features:")
-    for name, value in prediction.features.items():
-        print(f"  {name}: {value}")
+
+    if bundle.model_type == "logistic_regression":
+        print("\nprimary risk factors (log-odds contribution):")
+        for contribution in explain_prediction(bundle, prediction.features):
+            direction = "increases risk" if contribution.contribution > 0 else "decreases risk"
+            print(
+                f"  {contribution.feature_name}={contribution.value} "
+                f"({contribution.contribution:+.3f}, {direction})"
+            )
 
 
 if __name__ == "__main__":

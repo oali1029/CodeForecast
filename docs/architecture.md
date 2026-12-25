@@ -48,6 +48,14 @@ makes a single prediction accurate but slow - unsuitable for interactive
 or high-frequency use without a precomputed history store, which has not
 been built.
 
+**A known limitation of stage 6 as implemented:** explanation only
+supports logistic regression, via an exact decomposition of its
+coefficients (no approximation needed for a linear model). Random forest
+and gradient boosting predictions cannot currently be explained; that
+would require a different technique (e.g. SHAP or impurity-based feature
+importances), which has not been justified yet given logistic regression
+is the current production model.
+
 ## Planned module layout
 
 ```
@@ -97,7 +105,7 @@ known limitations.
 | Defect labeling | Implemented and validated against real data ([labeling-methodology.md](labeling-methodology.md)) |
 | Model training | Implemented — 3 baselines compared, threshold tuned, history-aware features evaluated ([evaluation.md](evaluation.md)) |
 | Risk prediction | Implemented — single-commit inference from a persisted model; not yet latency-optimized |
-| Explanation | Planned |
+| Explanation | Implemented — logistic regression only, via exact coefficient decomposition |
 | Impact analysis | Planned |
 | Test mapping | Planned |
 | Test prioritization | Planned |

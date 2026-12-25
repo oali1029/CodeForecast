@@ -24,7 +24,7 @@ This project is under active, incremental development. Current state:
 | Defect labeling | Implemented and validated against real data |
 | Model training | Implemented — 3 baselines compared, no clear winner yet |
 | Risk prediction | Implemented — single-commit inference from a persisted model |
-| Explanation | Not started |
+| Explanation | Implemented — logistic regression only, via exact coefficient decomposition |
 | Test mapping & prioritization | Not started |
 | Testing budget selection | Not started |
 | CI integration | Not started |
@@ -90,6 +90,12 @@ This is accurate but not low-latency: computing history-aware features
 correctly requires resolving the repository's defect labels (GitHub API
 calls plus blame-tracing), not just a local `git log`. See the known
 limitation noted in `docs/architecture.md`.
+
+`scripts/predict_risk.py` also prints the primary risk factors behind
+the prediction - each feature's exact contribution to the predicted
+log-odds, ranked by magnitude. This only works for logistic regression;
+random forest and gradient boosting predictions cannot currently be
+explained (see `docs/architecture.md`).
 
 ## Setup
 
