@@ -92,6 +92,26 @@ HIGH/MEDIUM/LOW label is relative to the top-scoring test in that
 specific commit's own list; it is not a calibrated probability and is not
 comparable across different commits' test lists.
 
+**Stage 10 (testing budget selection)** selects a subset of the
+prioritized tests that fits within a time budget, using the standard
+greedy knapsack approximation: take tests in order of value per minute
+(priority score / duration), skipping any test that would overflow the
+remaining budget and continuing to check the rest, rather than stopping
+at the first one that does not fit. This is not a guaranteed-optimal
+selection (an exact solution needs dynamic programming over discretized
+durations) - the greedy approximation was chosen for the same reason
+every model in this project started simple: it is easy to explain and
+reason about.
+
+**A known limitation of stage 10 as implemented:** there is no real
+per-test execution-time data anywhere in this project - nothing has
+instrumented or recorded how long tests actually take to run. Durations
+must be supplied by the caller. Tests with no known duration are excluded
+from selection rather than assigned a guessed default, and are reported
+separately so that gap stays visible. Wiring in real duration data (e.g.
+from a `pytest --durations` run) has not been done and would be the
+natural next step before this stage is useful end to end.
+
 ## Planned module layout
 
 ```
@@ -145,5 +165,5 @@ known limitations.
 | Impact analysis | Planned |
 | Test mapping | Implemented — naming-token overlap heuristic, validated against real scrapy test layout |
 | Test prioritization | Implemented — ranks mapped tests by relevance, kept separate from commit-level risk |
-| Testing budget selection | Planned |
+| Testing budget selection | Implemented — greedy knapsack approximation; needs real per-test duration data to be useful end to end |
 | CI integration | Planned |

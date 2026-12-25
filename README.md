@@ -27,7 +27,7 @@ This project is under active, incremental development. Current state:
 | Explanation | Implemented — logistic regression only, via exact coefficient decomposition |
 | Test mapping | Implemented — naming-token overlap heuristic |
 | Test prioritization | Implemented — ranks mapped tests by relevance, kept separate from commit-level risk |
-| Testing budget selection | Not started |
+| Testing budget selection | Implemented — greedy knapsack approximation; needs real per-test duration data to be useful end to end |
 | CI integration | Not started |
 
 See [`docs/architecture.md`](docs/architecture.md) for the full pipeline
@@ -136,6 +136,26 @@ number for the whole commit, while this answers "which of its tests
 matters most," a different question. A test's `risk_label` is relative
 to the top-scoring test in that commit's own list, not a calibrated,
 cross-commit-comparable probability. See `docs/architecture.md`.
+
+## Testing budget selection
+
+Given prioritized tests and a time budget, select the subset expected to
+provide the most value per minute, using the standard greedy knapsack
+approximation (not a guaranteed-optimal solve):
+
+```python
+from codeforecast.prioritize import select_tests_within_budget
+
+select_tests_within_budget(priorities, durations, budget=20)
+# -> BudgetSelection(selected=(...), skipped=(...), missing_duration=(...), ...)
+```
+
+**This needs real per-test duration data to be useful, and that does not
+exist in this project yet** - nothing has measured or recorded how long
+tests actually take to run. `durations` must be supplied by the caller;
+tests with no known duration are excluded from selection and reported
+separately rather than assigned a guessed default. See
+`docs/architecture.md`.
 
 ## Setup
 
